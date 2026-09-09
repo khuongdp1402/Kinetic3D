@@ -6,11 +6,15 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://kinetic3d.vn"),
   icons: {
     icon: [
-      { url: "/brand/icon.svg", type: "image/svg+xml" },
-      { url: "/favicon.ico", sizes: "any" },
+      { url: "/favicon-32x32.png?v=3", sizes: "32x32", type: "image/png" },
+      { url: "/favicon-16x16.png?v=3", sizes: "16x16", type: "image/png" },
+      { url: "/brand/icon.svg?v=3", type: "image/svg+xml" },
+      { url: "/favicon.ico?v=3", sizes: "any" },
     ],
-    apple: "/brand/icon.svg",
-    shortcut: "/brand/icon.svg",
+    apple: [
+      { url: "/apple-touch-icon.png?v=3", sizes: "180x180", type: "image/png" },
+    ],
+    shortcut: "/favicon-32x32.png?v=3",
   },
   title: {
     default: "Kinetic3D — Xưởng Chế Tác & Thương Mại Điện Tử 3D Đa Màu",
@@ -125,9 +129,11 @@ export default function RootLayout({
       className="h-full antialiased"
     >
       <head>
-        <link rel="icon" type="image/svg+xml" href="/brand/icon.svg?v=2" />
-        <link rel="alternate icon" href="/favicon.ico?v=2" />
-        <link rel="apple-touch-icon" href="/brand/icon.svg?v=2" />
+        <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=3" />
+        <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=3" />
+        <link rel="icon" type="image/svg+xml" href="/brand/icon.svg?v=3" />
+        <link rel="shortcut icon" href="/favicon.ico?v=3" />
+        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
