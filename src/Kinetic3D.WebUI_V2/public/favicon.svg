@@ -1,48 +1,57 @@
 <svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
+    <!-- Dark Tech Backdrop -->
+    <linearGradient id="k3d-bg" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#08080d" />
+      <stop offset="100%" stop-color="#11121c" />
+    </linearGradient>
+
     <!-- Top Face Gradient: Futuristic Emerald to Lime -->
-    <linearGradient id="k3d-top" x1="24" y1="4" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+    <linearGradient id="k3d-top" x1="24" y1="9" x2="24" y2="24" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#4ade80" />
       <stop offset="100%" stop-color="#22c55e" />
     </linearGradient>
 
-    <!-- Left Face Gradient: Deep Tech Teal/Cyan -->
-    <linearGradient id="k3d-left" x1="6" y1="14" x2="24" y2="44" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0ea5e9" />
+    <!-- Left Face Gradient: Deep Tech Cyan -->
+    <linearGradient id="k3d-left" x1="10" y1="17" x2="24" y2="39" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8" />
       <stop offset="100%" stop-color="#0284c7" />
     </linearGradient>
 
-    <!-- Right Face Gradient: Cyber Obsidian Metallic -->
-    <linearGradient id="k3d-right" x1="24" y1="24" x2="42" y2="44" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#16a34a" />
+    <!-- Right Face Gradient: Cyber Emerald Metallic -->
+    <linearGradient id="k3d-right" x1="24" y1="24" x2="38" y2="39" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22c55e" />
       <stop offset="100%" stop-color="#15803d" />
     </linearGradient>
 
     <!-- Glow Filter -->
     <filter id="k3d-glow" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="2" result="blur" />
+      <feGaussianBlur stdDeviation="1.5" result="blur" />
       <feComposite in="SourceGraphic" in2="blur" operator="over" />
     </filter>
   </defs>
 
+  <!-- Base Badge with Cyber Border -->
+  <rect x="1" y="1" width="46" height="46" rx="12" fill="url(#k3d-bg)" stroke="#22c55e" stroke-width="1.5" stroke-opacity="0.7" />
+
   <!-- Isometric Facets -->
-  <polygon points="24,5 41,15 24,24 7,15" fill="url(#k3d-top)" opacity="0.95" />
-  <polygon points="7,15 24,24 24,43 7,33" fill="url(#k3d-left)" opacity="0.85" />
-  <polygon points="24,24 41,15 41,33 24,43" fill="url(#k3d-right)" opacity="0.9" />
+  <polygon points="24,9 38,17 24,24 10,17" fill="url(#k3d-top)" opacity="0.95" />
+  <polygon points="10,17 24,24 24,39 10,32" fill="url(#k3d-left)" opacity="0.9" />
+  <polygon points="24,24 38,17 38,32 24,39" fill="url(#k3d-right)" opacity="0.95" />
 
-  <!-- Cyber Inner Struts -->
-  <line x1="24" y1="5" x2="24" y2="24" stroke="#ffffff" stroke-width="1.5" stroke-opacity="0.7" />
-  <line x1="7" y1="15" x2="24" y2="24" stroke="#ffffff" stroke-width="1.5" stroke-opacity="0.5" />
-  <line x1="41" y1="15" x2="24" y2="24" stroke="#ffffff" stroke-width="1.5" stroke-opacity="0.5" />
-  <line x1="24" y1="24" x2="24" y2="43" stroke="#ffffff" stroke-width="1.5" stroke-opacity="0.6" />
+  <!-- Inner Kinetic Struts -->
+  <line x1="24" y1="9" x2="24" y2="24" stroke="#ffffff" stroke-width="1.4" stroke-opacity="0.8" />
+  <line x1="10" y1="17" x2="24" y2="24" stroke="#ffffff" stroke-width="1.4" stroke-opacity="0.6" />
+  <line x1="38" y1="17" x2="24" y2="24" stroke="#ffffff" stroke-width="1.4" stroke-opacity="0.6" />
+  <line x1="24" y1="24" x2="24" y2="39" stroke="#ffffff" stroke-width="1.4" stroke-opacity="0.7" />
 
-  <!-- Sharp Neon Green Outline -->
-  <polygon points="24,5 41,15 41,33 24,43 7,33 7,15" stroke="#22c55e" stroke-width="1.5" stroke-linejoin="round" />
+  <!-- Outer Cube Wireframe Accent -->
+  <polygon points="24,9 38,17 38,32 24,39 10,32 10,17" stroke="#4ade80" stroke-width="1.2" stroke-linejoin="round" />
 
-  <!-- Vertices Neon Points -->
-  <circle cx="24" cy="5" r="2.2" fill="#ffffff" filter="url(#k3d-glow)" />
-  <circle cx="41" cy="15" r="1.8" fill="#4ade80" />
-  <circle cx="7" cy="15" r="1.8" fill="#38bdf8" />
-  <circle cx="24" cy="24" r="2.5" fill="#ffffff" filter="url(#k3d-glow)" />
-  <circle cx="24" cy="43" r="1.8" fill="#22c55e" />
+  <!-- Glowing Vertices Nodes -->
+  <circle cx="24" cy="9" r="2" fill="#ffffff" filter="url(#k3d-glow)" />
+  <circle cx="38" cy="17" r="1.6" fill="#4ade80" />
+  <circle cx="10" cy="17" r="1.6" fill="#38bdf8" />
+  <circle cx="24" cy="24" r="2.2" fill="#ffffff" filter="url(#k3d-glow)" />
+  <circle cx="24" cy="39" r="1.6" fill="#22c55e" />
 </svg>

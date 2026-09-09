@@ -37,7 +37,7 @@ export function Footer() {
   return (
     <footer className="w-full relative z-10 border-t transition-colors" style={{ backgroundColor: "var(--c-bg-deep)", borderColor: "var(--c-white-10)" }}>
       {/* Main Footer Content */}
-      <div className="max-w-[var(--container-max)] mx-auto px-6 py-16">
+      <div className="max-w-[var(--container-max)] mx-auto px-4 sm:px-6 py-12 md:py-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 lg:gap-8">
           {/* Col 1 — Brand & Trust */}
           <div className="lg:col-span-2 space-y-4">

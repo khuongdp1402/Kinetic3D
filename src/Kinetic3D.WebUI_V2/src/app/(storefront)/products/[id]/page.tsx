@@ -266,7 +266,7 @@ export default function ProductDetailPage() {
         style={{ backgroundColor: "var(--c-header-bg)", borderColor: "var(--c-white-10)" }}
       >
         <div 
-          className="max-w-7xl mx-auto px-6 py-3 flex items-center gap-2 text-xs font-mono overflow-x-auto"
+          className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-2 text-xs font-mono overflow-x-auto"
           style={{ color: "var(--c-white-50)" }}
         >
           <Link href="/" className="hover:text-[#f5b942] transition">Trang chủ</Link>
@@ -285,7 +285,7 @@ export default function ProductDetailPage() {
         </div>
       </div>
 
-      <main className="max-w-7xl mx-auto px-6 py-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           
           {/* LEFT: 3D Interactive Stage & Media Strip (7 cols) */}
@@ -786,6 +786,48 @@ export default function ProductDetailPage() {
           </div>
         </div>
       </main>
+
+      {/* Mobile Sticky Bottom Action Bar */}
+      <div 
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 px-4 py-3 border-t backdrop-blur-md flex items-center justify-between gap-3 shadow-2xl transition-colors"
+        style={{ 
+          backgroundColor: "var(--c-header-bg)", 
+          borderColor: "var(--c-white-15)" 
+        }}
+      >
+        <div className="flex flex-col min-w-0">
+          <span className="text-[10px] font-mono uppercase" style={{ color: "var(--c-white-50)" }}>
+            Tổng ({quantity})
+          </span>
+          <span className="text-base font-bold font-mono text-[#f5b942] truncate">
+            {totalPrice.toLocaleString("vi-VN")}₫
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleAddToCart}
+            className="py-2.5 px-4 rounded-xl text-xs font-black uppercase tracking-wider transition-all duration-200 active:scale-95 shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
+            style={{
+              backgroundColor: "#f5b942",
+              color: "#0a0a0f",
+            }}
+          >
+            {addedFeedback ? (
+              <>
+                <Check size={14} />
+                Đã Thêm!
+              </>
+            ) : (
+              <>
+                <ShoppingCart size={14} />
+                Thêm Vào Giỏ
+              </>
+            )}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

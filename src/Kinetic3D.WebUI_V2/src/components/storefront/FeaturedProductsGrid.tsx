@@ -237,7 +237,7 @@ export function FeaturedProductsGrid() {
         }}
       />
 
-      <div className="max-w-[1440px] mx-auto px-6 md:px-12 relative z-10">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-12 relative z-10">
         {/* Section Header */}
         <div 
           className="flex flex-col md:flex-row md:items-end justify-between mb-12 pb-6 border-b gap-4 transition-colors"
@@ -275,7 +275,7 @@ export function FeaturedProductsGrid() {
         </div>
 
         {/* ── Exactly 8 Products: 4 Columns x 2 Rows on Desktop, 2 Columns on Mobile ── */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
           {products.map((product) => {
             const displayImage =
               product.images?.[0] || product.imageUrl || "/placeholder-product.jpg";
@@ -303,7 +303,7 @@ export function FeaturedProductsGrid() {
                   {/* Category / Featured Badge */}
                   <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between pointer-events-none z-20">
                     <span 
-                      className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-md backdrop-blur-md border shadow-sm"
+                      className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-md backdrop-blur-md border shadow-sm truncate max-w-[110px]"
                       style={{
                         backgroundColor: "var(--c-bg-card)",
                         borderColor: "var(--c-white-15)",
@@ -313,7 +313,7 @@ export function FeaturedProductsGrid() {
                       {product.category?.name || "3D Print"}
                     </span>
                     {product.featured && (
-                      <span className="text-[10px] font-mono uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-[#f5b942]/20 backdrop-blur-md text-[#f5b942] border border-[#f5b942]/30">
+                      <span className="text-[10px] font-mono uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-[#f5b942]/20 backdrop-blur-md text-[#f5b942] border border-[#f5b942]/30 shrink-0">
                         Featured
                       </span>
                     )}
@@ -328,11 +328,11 @@ export function FeaturedProductsGrid() {
                     </div>
                   )}
 
-                  {/* Quick Action Overlay on Card Hover */}
-                  <div className="absolute bottom-2.5 right-2.5 flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-20">
+                  {/* Quick Action Overlay on Card: visible on mobile, hover-reveal on desktop */}
+                  <div className="absolute bottom-2.5 right-2.5 flex items-center gap-1.5 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-200 z-20">
                     <Link
                       href={`/products/${product.id}`}
-                      className="w-8 h-8 rounded-full bg-black/80 backdrop-blur-md border border-white/20 flex items-center justify-center text-white/80 hover:text-white hover:border-white transition-colors"
+                      className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-black/80 backdrop-blur-md border border-white/20 flex items-center justify-center text-white/80 hover:text-white hover:border-white transition-colors"
                       title="Xem chi tiết 3D"
                     >
                       <Eye className="w-3.5 h-3.5" />

@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;800;900&family=JetBrains+Mono:wght@500;600&family=Manrope:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
 /* ============================================================
@@ -45,6 +46,9 @@
   --c-light-gray: #94a3b8;
   --c-dark-gray: #334155;
   --c-header-bg: rgba(248, 248, 251, 0.85);
+  --font-be-vietnam: 'Be Vietnam Pro', system-ui, sans-serif;
+  --font-manrope: 'Manrope', system-ui, sans-serif;
+  --font-jetbrains-mono: 'JetBrains Mono', monospace;
   --font-primary: var(--font-be-vietnam), var(--font-manrope), system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), "Fira Code", monospace;
   --site-margin: calc(var(--spacing) * 8);

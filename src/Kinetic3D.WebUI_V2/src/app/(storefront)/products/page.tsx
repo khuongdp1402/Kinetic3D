@@ -45,29 +45,60 @@ export default function ProductsPage() {
   return (
     <div className="min-h-screen pt-16 relative z-10" style={{ color: "var(--c-white)" }}>
       {/* Page Header */}
-      <div className="py-16 px-6" style={{ borderBottom: "1px solid var(--c-white-10)" }}>
+      <div className="py-10 md:py-16 px-4 sm:px-6" style={{ borderBottom: "1px solid var(--c-white-10)" }}>
         <div className="max-w-[var(--container-max)] mx-auto">
           <span
-            className="text-xs uppercase tracking-[0.2em] block mb-3"
+            className="text-xs uppercase tracking-[0.2em] block mb-2 md:mb-3"
             style={{ color: "var(--c-lime)", fontFamily: "var(--font-mono)" }}
           >
             Danh mục sản phẩm
           </span>
           <h1
-            className="text-4xl md:text-5xl font-bold tracking-[-0.03em] mb-2"
+            className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-[-0.03em] mb-2"
             style={{ color: "var(--c-white)" }}
           >
             Tất cả sản phẩm
           </h1>
-          <p className="text-sm max-w-lg" style={{ color: "var(--c-white-50)", fontFamily: "var(--font-mono)" }}>
+          <p className="text-xs sm:text-sm max-w-lg" style={{ color: "var(--c-white-50)", fontFamily: "var(--font-mono)" }}>
             Xem toàn bộ bộ sưu tập. Bấm vào sản phẩm để tuỳ chỉnh và thêm vào giỏ hàng.
           </p>
         </div>
       </div>
 
-      <div className="max-w-[var(--container-max)] mx-auto px-6 py-12 flex flex-col md:flex-row gap-10">
-        {/* Sidebar */}
-        <aside className="w-full md:w-56 flex-shrink-0">
+      {/* Mobile Horizontal Categories Pill Bar */}
+      <div className="md:hidden px-4 pt-4 pb-2 border-b overflow-x-auto flex items-center gap-2 no-scrollbar" style={{ borderColor: "var(--c-white-10)" }}>
+        <button
+          onClick={() => setSelectedCategory(null)}
+          className="whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-mono transition-all shrink-0"
+          style={{
+            backgroundColor: selectedCategory === null ? "var(--c-lime)" : "var(--c-bg-card)",
+            color: selectedCategory === null ? "#000" : "var(--c-white-80)",
+            border: selectedCategory === null ? "none" : "1px solid var(--c-white-10)",
+            fontWeight: selectedCategory === null ? "600" : "normal"
+          }}
+        >
+          Tất cả ({products?.length ?? 0})
+        </button>
+        {categories.map((cat) => (
+          <button
+            key={cat.id}
+            onClick={() => setSelectedCategory(cat.id)}
+            className="whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-mono transition-all shrink-0"
+            style={{
+              backgroundColor: selectedCategory === cat.id ? "var(--c-lime)" : "var(--c-bg-card)",
+              color: selectedCategory === cat.id ? "#000" : "var(--c-white-80)",
+              border: selectedCategory === cat.id ? "none" : "1px solid var(--c-white-10)",
+              fontWeight: selectedCategory === cat.id ? "600" : "normal"
+            }}
+          >
+            {cat.name} ({productCount(cat.id)})
+          </button>
+        ))}
+      </div>
+
+      <div className="max-w-[var(--container-max)] mx-auto px-4 sm:px-6 py-6 md:py-12 flex flex-col md:flex-row gap-6 md:gap-10">
+        {/* Desktop Sidebar */}
+        <aside className="hidden md:block w-56 flex-shrink-0">
           {/* Categories */}
           <div className="mb-8">
             <h3
@@ -163,7 +194,7 @@ export default function ProductsPage() {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
               {filtered.map((product) => (
                 <ProductCardNew key={product.id} product={product} />
               ))}

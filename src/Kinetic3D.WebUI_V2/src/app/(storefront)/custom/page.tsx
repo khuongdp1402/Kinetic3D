@@ -561,6 +561,7 @@ export default function TripoStudioCustomPage() {
   const [showGrid, setShowGrid] = useState<boolean>(true);
   const [addedSuccess, setAddedSuccess] = useState<boolean>(false);
   const [isFavorite, setIsFavorite] = useState<boolean>(false);
+  const [mobileStudioView, setMobileStudioView] = useState<"tools" | "stage" | "assets">("stage");
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const studioControlsRef = useRef<React.ElementRef<typeof OrbitControls>>(null);
@@ -771,13 +772,15 @@ export default function TripoStudioCustomPage() {
       <div className="flex-1 flex overflow-hidden relative">
         {/* ── Col 1: Left Vertical Tool Rail + Settings Panel ── */}
         <aside
-          className="w-[340px] md:w-[380px] h-full min-h-0 border-r flex shrink-0 z-20 overflow-hidden transition-colors"
+          className={`${
+            mobileStudioView === "tools" ? "flex fixed inset-0 z-40 pt-12" : "hidden"
+          } lg:flex w-full lg:w-[340px] xl:w-[380px] h-full min-h-0 border-r shrink-0 overflow-hidden transition-colors`}
           style={{ backgroundColor: "var(--c-bg-card)", borderColor: "var(--c-white-10)" }}
           data-lenis-prevent="true"
         >
           {/* Far Left Icon Rail */}
           <div 
-            className="w-14 h-full border-r flex flex-col items-center py-4 gap-5 shrink-0 transition-colors"
+            className="w-12 sm:w-14 h-full border-r flex flex-col items-center py-4 gap-4 sm:gap-5 shrink-0 transition-colors"
             style={{ backgroundColor: "var(--c-bg-deep)", borderColor: "var(--c-white-10)" }}
           >
             <button
@@ -819,6 +822,17 @@ export default function TripoStudioCustomPage() {
             style={{ overscrollBehavior: "contain" }}
           >
             <div className="space-y-4">
+              {/* Mobile Back Button */}
+              <div className="lg:hidden flex items-center justify-between pb-2 border-b" style={{ borderColor: "var(--c-white-10)" }}>
+                <span className="text-xs font-bold uppercase tracking-wider text-[#f5b942]">Cấu Hình AI 3D</span>
+                <button
+                  onClick={() => setMobileStudioView("stage")}
+                  className="px-2.5 py-1 rounded-lg bg-white/10 text-xs font-mono text-white flex items-center gap-1 cursor-pointer"
+                >
+                  <span>✕ Đóng / Xem 3D</span>
+                </button>
+              </div>
+
               {/* Generate Model Header */}
               <div className="flex items-center gap-2">
                 <Sparkles className="w-3.5 h-3.5 text-[#f5b942]" />
@@ -1004,10 +1018,34 @@ export default function TripoStudioCustomPage() {
         </aside>
 
         {/* ── Col 2: Center 3D Stage Viewport ── */}
-        <main className="flex-1 relative overflow-hidden flex flex-col" style={{ backgroundColor: "var(--c-bg-deep)" }}>
-          {/* Top-Right Topology & Vertices Counter (Matching Screenshot exactly) */}
+        <main 
+          className={`flex-1 relative overflow-hidden flex flex-col ${
+            mobileStudioView !== "stage" ? "hidden lg:flex" : "flex"
+          }`} 
+          style={{ backgroundColor: "var(--c-bg-deep)" }}
+        >
+          {/* Mobile View Switcher Pill */}
+          <div className="lg:hidden absolute top-3 left-3 z-30 flex items-center gap-1.5 p-1 rounded-xl bg-black/80 backdrop-blur-md border border-white/20 text-xs shadow-lg">
+            <button
+              onClick={() => setMobileStudioView("tools")}
+              className="px-2.5 py-1 rounded-lg font-mono text-white/90 hover:text-white flex items-center gap-1 cursor-pointer"
+            >
+              <Wand2 size={13} className="text-[#f5b942]" />
+              <span>Công cụ AI</span>
+            </button>
+            <span className="text-white/20">|</span>
+            <button
+              onClick={() => setMobileStudioView("assets")}
+              className="px-2.5 py-1 rounded-lg font-mono text-white/90 hover:text-white flex items-center gap-1 cursor-pointer"
+            >
+              <Box size={13} className="text-[#f5b942]" />
+              <span>Kho mẫu</span>
+            </button>
+          </div>
+
+          {/* Top-Right Topology & Vertices Counter */}
           <div
-            className="absolute top-4 right-14 z-20 flex items-center gap-6 font-mono text-xs pointer-events-none backdrop-blur-md px-4 py-2 rounded-xl border"
+            className="hidden sm:flex absolute top-4 right-14 z-20 items-center gap-4 sm:gap-6 font-mono text-xs pointer-events-none backdrop-blur-md px-3 sm:px-4 py-2 rounded-xl border"
             style={{ backgroundColor: "var(--c-bg-card)", borderColor: "var(--c-white-10)", color: "var(--c-white-80)" }}
           >
             <div>
@@ -1228,12 +1266,12 @@ export default function TripoStudioCustomPage() {
 
             {/* Bottom Floating Action Bar */}
             <div
-              className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-3 px-4 py-2 rounded-2xl backdrop-blur-xl border shadow-2xl"
+              className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 rounded-2xl backdrop-blur-xl border shadow-2xl max-w-[95vw] overflow-x-auto no-scrollbar"
               style={{ backgroundColor: "var(--c-bg-card)", borderColor: "var(--c-white-15)", color: "var(--c-white)" }}
             >
               <button
                 onClick={handleStartGenerate}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl hover:opacity-80 text-xs font-semibold transition-colors cursor-pointer"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl hover:opacity-80 text-xs font-semibold transition-colors cursor-pointer shrink-0"
                 style={{ color: "var(--c-white-80)" }}
               >
                 <span>🟡</span>
@@ -1242,15 +1280,15 @@ export default function TripoStudioCustomPage() {
 
               <button
                 onClick={handleSendToFabrication}
-                className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[#f5b942]/20 hover:bg-[#f5b942]/30 border border-[#f5b942]/40 text-xs font-bold text-[#f5b942] transition-colors cursor-pointer"
+                className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[#f5b942]/20 hover:bg-[#f5b942]/30 border border-[#f5b942]/40 text-xs font-bold text-[#f5b942] transition-colors cursor-pointer shrink-0"
               >
                 <Printer className="w-3.5 h-3.5" />
-                <span>{addedSuccess ? "✓ Đã thêm vào giỏ in" : "Đặt In 3D"}</span>
+                <span>{addedSuccess ? "✓ Đã thêm" : "Đặt In 3D"}</span>
               </button>
 
               <button
                 onClick={() => setIsFavorite(!isFavorite)}
-                className={`p-1.5 rounded-xl hover:opacity-80 transition-colors cursor-pointer ${
+                className={`p-1.5 rounded-xl hover:opacity-80 transition-colors cursor-pointer shrink-0 ${
                   isFavorite ? "text-amber-400" : ""
                 }`}
                 style={{ color: isFavorite ? undefined : "var(--c-white-50)" }}
@@ -1261,7 +1299,7 @@ export default function TripoStudioCustomPage() {
 
               <button
                 onClick={() => alert("Đã sao chép liên kết chia sẻ mô hình!")}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer hover:opacity-80"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer hover:opacity-80 shrink-0"
                 style={{ color: "var(--c-white-80)" }}
               >
                 <Share2 className="w-3.5 h-3.5" />
@@ -1270,7 +1308,7 @@ export default function TripoStudioCustomPage() {
 
               <button
                 onClick={() => alert(`Xuất file 3D của ${activeAsset.name} (GLB, STL, OBJ) thành công!`)}
-                className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[#9333ea] hover:bg-[#a855f7] text-white font-bold text-xs transition-colors shadow-[0_0_15px_rgba(147,51,234,0.4)] cursor-pointer"
+                className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[#9333ea] hover:bg-[#a855f7] text-white font-bold text-xs transition-colors shadow-[0_0_15px_rgba(147,51,234,0.4)] cursor-pointer shrink-0"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Xuất file</span>
@@ -1281,10 +1319,22 @@ export default function TripoStudioCustomPage() {
 
         {/* ── Col 3: Right Drawer (Kho Mẫu & Thông Số) ── */}
         <aside
-          className="w-[300px] md:w-[320px] h-full min-h-0 border-l flex flex-col shrink-0 z-20 overflow-hidden"
+          className={`${
+            mobileStudioView === "assets" ? "flex fixed inset-0 z-40 pt-12" : "hidden"
+          } lg:flex w-full lg:w-[300px] xl:w-[320px] h-full min-h-0 border-l flex-col shrink-0 overflow-hidden`}
           style={{ backgroundColor: "var(--c-bg-card)", borderColor: "var(--c-white-10)" }}
           data-lenis-prevent="true"
         >
+          {/* Mobile Back button for Right Drawer */}
+          <div className="lg:hidden flex items-center justify-between p-3 border-b" style={{ borderColor: "var(--c-white-10)" }}>
+            <span className="text-xs font-bold uppercase tracking-wider text-[#f5b942]">Kho Mẫu & Thông Số</span>
+            <button
+              onClick={() => setMobileStudioView("stage")}
+              className="px-2.5 py-1 rounded-lg bg-white/10 text-xs font-mono text-white cursor-pointer"
+            >
+              ✕ Đóng / Xem 3D
+            </button>
+          </div>
           {/* Drawer Top Tabs */}
           <div className="shrink-0 flex border-b text-xs font-bold font-mono" style={{ borderColor: "var(--c-white-10)" }}>
             <button

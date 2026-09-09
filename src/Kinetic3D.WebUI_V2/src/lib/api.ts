@@ -17,8 +17,8 @@ import type {
 // via the Docker network name; browser-side fetches must use the publicly reachable URL.
 const API_URL =
   typeof window === "undefined"
-    ? process.env.INTERNAL_API_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:5099"
-    : process.env.NEXT_PUBLIC_API_URL || "http://localhost:5099";
+    ? process.env.INTERNAL_API_URL || process.env.NEXT_PUBLIC_API_URL || "http://backend:8080"
+    : (process.env.NEXT_PUBLIC_API_URL ?? "");
 
 export class ApiError extends Error {
   status: number;

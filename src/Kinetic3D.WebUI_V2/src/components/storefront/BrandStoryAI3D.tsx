@@ -60,7 +60,7 @@ export function BrandStoryAI3D() {
         }}
       />
 
-      <div className="max-w-[1400px] mx-auto px-6 md:px-12 relative z-10">
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 md:px-12 relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
           
           {/* ========================================================= */}
@@ -242,7 +242,7 @@ export function BrandStoryAI3D() {
           <div className="lg:col-span-5 relative flex items-center justify-center lg:justify-end overflow-visible">
             
             {/* Large Offset Stage Container */}
-            <div className="relative w-[320px] h-[320px] sm:w-[420px] sm:h-[420px] md:w-[480px] md:h-[480px] flex items-center justify-center lg:translate-x-12">
+            <div className="relative w-[280px] h-[280px] xs:w-[320px] xs:h-[320px] sm:w-[420px] sm:h-[420px] md:w-[480px] md:h-[480px] max-w-full aspect-square flex items-center justify-center lg:translate-x-12">
               
               {/* Concentric Glow Podium Disc */}
               <div 

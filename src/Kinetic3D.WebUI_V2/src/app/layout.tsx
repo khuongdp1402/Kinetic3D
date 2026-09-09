@@ -1,25 +1,6 @@
 import type { Metadata } from "next";
-import { Be_Vietnam_Pro, Manrope, JetBrains_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import "./globals.css";
-
-const beVietnamPro = Be_Vietnam_Pro({
-  variable: "--font-be-vietnam",
-  weight: ["500", "700", "800", "900"],
-  subsets: ["latin", "vietnamese"],
-});
-
-const manrope = Manrope({
-  variable: "--font-manrope",
-  weight: ["400", "500", "600", "700"],
-  subsets: ["latin", "vietnamese"],
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-jetbrains-mono",
-  weight: ["500", "600"],
-  subsets: ["latin"],
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://kinetic3d.vn"),
@@ -141,9 +122,12 @@ export default function RootLayout({
     <html
       lang="vi"
       suppressHydrationWarning
-      className={`${beVietnamPro.variable} ${manrope.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className="h-full antialiased"
     >
       <head>
+        <link rel="icon" type="image/svg+xml" href="/brand/icon.svg?v=2" />
+        <link rel="alternate icon" href="/favicon.ico?v=2" />
+        <link rel="apple-touch-icon" href="/brand/icon.svg?v=2" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}

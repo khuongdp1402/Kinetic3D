@@ -175,7 +175,7 @@ export function CircularTechOrbit() {
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
-      <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center min-h-[580px] lg:min-h-[640px] relative">
+      <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center min-h-0 lg:min-h-[640px] relative">
         
         {/* ========================================================= */}
         {/* LEFT COLUMN: PRODUCT INTEL & CONTROLS */}
@@ -355,7 +355,7 @@ export function CircularTechOrbit() {
         <div className="lg:col-span-7 relative flex items-center justify-center z-10 order-1 lg:order-2 overflow-visible py-8 lg:py-0">
           
           {/* Main Orbit Stage Outer Bounds */}
-          <div className="relative w-[340px] h-[340px] sm:w-[460px] sm:h-[460px] md:w-[540px] md:h-[540px] lg:w-[580px] lg:h-[580px] flex items-center justify-center">
+          <div className="relative w-[280px] h-[280px] xs:w-[320px] xs:h-[320px] sm:w-[440px] sm:h-[440px] md:w-[520px] md:h-[520px] lg:w-[580px] lg:h-[580px] max-w-full aspect-square flex items-center justify-center">
             
             {/* Ambient Background Radial Glow behind Orbit */}
             <div 
@@ -489,7 +489,7 @@ export function CircularTechOrbit() {
             {/* ----------------------------------------------------- */}
             {/* CENTER STAGE: FOCAL 3D HERO PODIUM & MODEL */}
             {/* ----------------------------------------------------- */}
-            <div className="relative z-20 w-[220px] h-[220px] sm:w-[280px] sm:h-[280px] md:w-[330px] md:h-[330px] lg:w-[360px] lg:h-[360px] flex items-center justify-center">
+            <div className="relative z-20 w-[180px] h-[180px] xs:w-[210px] xs:h-[210px] sm:w-[280px] sm:h-[280px] md:w-[330px] md:h-[330px] lg:w-[360px] lg:h-[360px] flex items-center justify-center">
               
               {/* Concentric Glow Podium Disc */}
               <div 

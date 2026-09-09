@@ -50,13 +50,13 @@ export default function CartPage() {
   return (
     <div className="min-h-screen pt-16 relative z-10" style={{ color: "var(--c-white)" }}>
       {/* Header */}
-      <div className="py-12 px-6" style={{ borderBottom: "1px solid var(--c-white-10)" }}>
+      <div className="py-8 md:py-12 px-4 sm:px-6" style={{ borderBottom: "1px solid var(--c-white-10)" }}>
         <div className="max-w-[var(--container-max)] mx-auto flex items-center justify-between">
           <div>
             <span className="text-xs uppercase tracking-[0.2em] block mb-2" style={{ color: "var(--c-lime)", fontFamily: "var(--font-mono)" }}>
               {items.length} {items.length === 1 ? "sản phẩm" : "sản phẩm"}
             </span>
-            <h1 className="text-4xl font-bold tracking-[-0.03em]" style={{ color: "var(--c-white)" }}>
+            <h1 className="text-3xl md:text-4xl font-bold tracking-[-0.03em]" style={{ color: "var(--c-white)" }}>
               Giỏ hàng
             </h1>
           </div>
@@ -66,8 +66,8 @@ export default function CartPage() {
         </div>
       </div>
 
-      <div className="max-w-[var(--container-max)] mx-auto px-6 py-12">
-        <div className="flex flex-col lg:flex-row gap-12">
+      <div className="max-w-[var(--container-max)] mx-auto px-4 sm:px-6 py-6 md:py-12">
+        <div className="flex flex-col lg:flex-row gap-8 lg:gap-12">
           {/* Items List */}
           <div className="flex-1">
             {/* Column headers */}
@@ -85,68 +85,127 @@ export default function CartPage() {
             {items.map((item) => (
               <div
                 key={item.id}
-                className="grid grid-cols-1 md:grid-cols-[2fr_1fr_1fr_1fr_auto] gap-4 py-6 items-center"
-                style={{ borderBottom: "1px solid var(--c-white-05)" }}
+                className="py-4 md:py-6 border-b"
+                style={{ borderColor: "var(--c-white-10)" }}
               >
-                {/* Product */}
-                <div className="flex items-center gap-4">
-                  <div className="w-16 h-16 relative flex-shrink-0 rounded-md overflow-hidden" style={{ backgroundColor: "var(--c-bg-deep)", border: "1px solid var(--c-white-10)" }}>
-                    <Image
-                      src={item.image || "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?q=80&w=100&auto=format&fit=crop"}
-                      alt={item.name}
-                      fill
-                      className="object-cover"
-                    />
+                {/* Desktop layout */}
+                <div className="hidden md:grid md:grid-cols-[2fr_1fr_1fr_1fr_auto] gap-4 items-center">
+                  <div className="flex items-center gap-4">
+                    <div className="w-16 h-16 relative flex-shrink-0 rounded-md overflow-hidden" style={{ backgroundColor: "var(--c-bg-deep)", border: "1px solid var(--c-white-10)" }}>
+                      <Image
+                        src={item.image || "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?q=80&w=100&auto=format&fit=crop"}
+                        alt={item.name}
+                        fill
+                        className="object-cover"
+                      />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold" style={{ color: "var(--c-white)" }}>{item.name}</h3>
+                      <p className="text-xs" style={{ color: "var(--c-white-30)", fontFamily: "var(--font-mono)" }}>
+                        {item.variants.color} / {item.variants.size}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <h3 className="text-sm font-bold" style={{ color: "var(--c-white)" }}>{item.name}</h3>
-                    <p className="text-xs" style={{ color: "var(--c-white-30)", fontFamily: "var(--font-mono)" }}>
-                      {item.variants.color} / {item.variants.size}
-                    </p>
-                  </div>
-                </div>
 
-                {/* Price */}
-                <span className="text-sm" style={{ color: "var(--c-white-80)", fontFamily: "var(--font-mono)" }}>
-                  {fmtVND(item.price)}
-                </span>
-
-                {/* Quantity */}
-                <div className="inline-flex items-center rounded" style={{ border: "1px solid var(--c-white-15)" }}>
-                  <button
-                    onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                    className="w-8 h-8 flex items-center justify-center transition-colors hover:text-[var(--c-lime)]"
-                    style={{ color: "var(--c-white-50)" }}
-                  >
-                    −
-                  </button>
-                  <span className="w-8 h-8 flex items-center justify-center text-xs font-bold" style={{ color: "var(--c-white)", fontFamily: "var(--font-mono)" }}>
-                    {item.quantity}
+                  <span className="text-sm" style={{ color: "var(--c-white-80)", fontFamily: "var(--font-mono)" }}>
+                    {fmtVND(item.price)}
                   </span>
+
+                  <div className="inline-flex items-center rounded" style={{ border: "1px solid var(--c-white-15)" }}>
+                    <button
+                      onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                      className="w-8 h-8 flex items-center justify-center transition-colors hover:text-[var(--c-lime)] cursor-pointer"
+                      style={{ color: "var(--c-white-50)" }}
+                    >
+                      −
+                    </button>
+                    <span className="w-8 h-8 flex items-center justify-center text-xs font-bold" style={{ color: "var(--c-white)", fontFamily: "var(--font-mono)" }}>
+                      {item.quantity}
+                    </span>
+                    <button
+                      onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                      className="w-8 h-8 flex items-center justify-center transition-colors hover:text-[var(--c-lime)] cursor-pointer"
+                      style={{ color: "var(--c-white-50)" }}
+                    >
+                      +
+                    </button>
+                  </div>
+
+                  <span className="text-sm font-bold" style={{ color: "var(--c-lime)", fontFamily: "var(--font-mono)" }}>
+                    {fmtVND(item.price * item.quantity)}
+                  </span>
+
                   <button
-                    onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                    className="w-8 h-8 flex items-center justify-center transition-colors hover:text-[var(--c-lime)]"
-                    style={{ color: "var(--c-white-50)" }}
+                    onClick={() => removeItem(item.id)}
+                    className="w-8 h-8 flex items-center justify-center transition-colors text-sm cursor-pointer"
+                    style={{ color: "var(--c-white-30)" }}
+                    onMouseEnter={(e) => (e.currentTarget.style.color = "var(--c-orange)")}
+                    onMouseLeave={(e) => (e.currentTarget.style.color = "var(--c-white-30)")}
                   >
-                    +
+                    ✕
                   </button>
                 </div>
 
-                {/* Total */}
-                <span className="text-sm font-bold" style={{ color: "var(--c-lime)", fontFamily: "var(--font-mono)" }}>
-                  {fmtVND(item.price * item.quantity)}
-                </span>
+                {/* Mobile layout */}
+                <div className="flex md:hidden flex-col gap-3">
+                  <div className="flex items-start gap-3">
+                    <div className="w-14 h-14 relative flex-shrink-0 rounded-md overflow-hidden" style={{ backgroundColor: "var(--c-bg-deep)", border: "1px solid var(--c-white-10)" }}>
+                      <Image
+                        src={item.image || "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?q=80&w=100&auto=format&fit=crop"}
+                        alt={item.name}
+                        fill
+                        className="object-cover"
+                      />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex justify-between items-start gap-2">
+                        <h3 className="text-sm font-bold truncate" style={{ color: "var(--c-white)" }}>{item.name}</h3>
+                        <button
+                          onClick={() => removeItem(item.id)}
+                          className="text-xs p-1"
+                          style={{ color: "var(--c-white-40)" }}
+                        >
+                          ✕
+                        </button>
+                      </div>
+                      <p className="text-xs truncate" style={{ color: "var(--c-white-40)", fontFamily: "var(--font-mono)" }}>
+                        {item.variants.color} / {item.variants.size}
+                      </p>
+                      <span className="text-xs font-mono text-[#f5b942] block mt-0.5">
+                        {fmtVND(item.price)}
+                      </span>
+                    </div>
+                  </div>
 
-                {/* Remove */}
-                <button
-                  onClick={() => removeItem(item.id)}
-                  className="w-8 h-8 flex items-center justify-center transition-colors text-sm"
-                  style={{ color: "var(--c-white-30)" }}
-                  onMouseEnter={(e) => (e.currentTarget.style.color = "var(--c-orange)")}
-                  onMouseLeave={(e) => (e.currentTarget.style.color = "var(--c-white-30)")}
-                >
-                  ✕
-                </button>
+                  <div className="flex items-center justify-between pt-1">
+                    <div className="inline-flex items-center rounded" style={{ border: "1px solid var(--c-white-15)" }}>
+                      <button
+                        onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                        className="w-7 h-7 flex items-center justify-center text-xs"
+                        style={{ color: "var(--c-white-50)" }}
+                      >
+                        −
+                      </button>
+                      <span className="w-7 h-7 flex items-center justify-center text-xs font-bold" style={{ color: "var(--c-white)", fontFamily: "var(--font-mono)" }}>
+                        {item.quantity}
+                      </span>
+                      <button
+                        onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                        className="w-7 h-7 flex items-center justify-center text-xs"
+                        style={{ color: "var(--c-white-50)" }}
+                      >
+                        +
+                      </button>
+                    </div>
+
+                    <div className="text-right">
+                      <span className="text-[10px] font-mono block" style={{ color: "var(--c-white-40)" }}>Thành tiền</span>
+                      <span className="text-sm font-bold" style={{ color: "var(--c-lime)", fontFamily: "var(--font-mono)" }}>
+                        {fmtVND(item.price * item.quantity)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
               </div>
             ))}
 
