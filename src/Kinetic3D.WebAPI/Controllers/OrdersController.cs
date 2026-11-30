@@ -3,14 +3,18 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Kinetic3D.Application.Common.Interfaces;
+using Kinetic3D.Application.Common.Payments;
 using Kinetic3D.Application.Features.Orders;
 using Kinetic3D.Application.Features.Orders.Commands;
 using Kinetic3D.Application.Features.Orders.Queries;
 using Kinetic3D.Domain.Entities;
+using Kinetic3D.Infrastructure.Settings;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Kinetic3D.WebAPI.Controllers;
 
@@ -20,11 +24,22 @@ public class OrdersController : ControllerBase
 {
     private readonly IMediator _mediator;
     private readonly IApplicationDbContext _context;
+    private readonly IKaloPayPaymentService _kaloPayPaymentService;
+    private readonly PaymentSettings _paymentSettings;
+    private readonly ILogger<OrdersController> _logger;
 
-    public OrdersController(IMediator mediator, IApplicationDbContext context)
+    public OrdersController(
+        IMediator mediator,
+        IApplicationDbContext context,
+        IKaloPayPaymentService kaloPayPaymentService,
+        IOptions<PaymentSettings> paymentSettings,
+        ILogger<OrdersController> logger)
     {
         _mediator = mediator;
         _context = context;
+        _kaloPayPaymentService = kaloPayPaymentService;
+        _paymentSettings = paymentSettings.Value;
+        _logger = logger;
     }
 
     [HttpGet("lookup")]
@@ -80,9 +95,25 @@ public class OrdersController : ControllerBase
 
     [HttpPost]
     [Authorize]
-    public async Task<IActionResult> CreateOrder([FromBody] CreateOrderCommand command)
+    public async Task<IActionResult> CreateOrder([FromBody] CreateOrderCommand command, CancellationToken cancellationToken)
     {
-        var result = await _mediator.Send(command);
+        var result = await _mediator.Send(command, cancellationToken);
+        result = result with { PaymentProvider = _paymentSettings.ProviderName };
+
+        var isCod = string.Equals(command.PaymentMethod?.Trim(), "cod", StringComparison.OrdinalIgnoreCase);
+        if (_paymentSettings.IsKaloPay && !isCod)
+        {
+            try
+            {
+                result = result with { KaloPay = await _kaloPayPaymentService.CreateOrderPaymentAsync(result.Id, cancellationToken) };
+            }
+            catch (KaloPayException ex)
+            {
+                // The order is saved; the storefront shows a "contact us" message when KaloPay is null.
+                _logger.LogError("[KaloPay] Không tạo được payment cho đơn {OrderNumber}: {Error}", result.OrderNumber, ex.Message);
+            }
+        }
+
         return CreatedAtAction(nameof(GetOrderById), new { id = result.Id }, result);
     }
 

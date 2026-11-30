@@ -20,6 +20,11 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddHttpClient();
 
 var jwtSettings = builder.Configuration.GetSection("JwtSettings").Get<JwtSettings>() ?? new JwtSettings();
+// Secrets come from environment variables (JwtSettings__Secret) / .env, never from appsettings.json.
+if (string.IsNullOrWhiteSpace(jwtSettings.Secret) || jwtSettings.Secret.Length < 32)
+{
+    throw new InvalidOperationException("JwtSettings:Secret is missing or shorter than 32 characters. Set JwtSettings__Secret (JWT_SECRET in .env).");
+}
 
 builder.Services
     .AddAuthentication(options =>

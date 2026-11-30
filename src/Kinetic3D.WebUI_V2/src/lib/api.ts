@@ -8,6 +8,7 @@ import type {
   CreateProductInput,
   CreditPackageDto,
   CustomRequestDto,
+  KaloPayCheckoutDto,
   OrderDto,
   PresignedUploadResult,
   ProductDto,
@@ -155,6 +156,8 @@ export const creditsApi = {
       amount: number;
       currency: string;
       totalCredits: number;
+      paymentProvider?: "KaloPay";
+      kaloPay?: KaloPayCheckoutDto;
       vietQr: {
         bankId: string;
         accountNo: string;
@@ -166,6 +169,13 @@ export const creditsApi = {
       method: "POST",
       body: JSON.stringify({ packageId, currency, email, userId }),
     }, true),
+  // Kalo Pay top-ups only. refresh=true asks Kalo Pay directly (customer clicked "đã chuyển khoản").
+  getTopupStatus: (topupCode: string, refresh = false) =>
+    apiFetch<{ topupCode: string; status: string; isPaid: boolean; credits: number; paidAt: string | null; userCredits: number }>(
+      `/api/credits/topups/${encodeURIComponent(topupCode)}${refresh ? "?refresh=true" : ""}`,
+      {},
+      true
+    ),
   confirmTest: (userId: string, creditsToAdd: number) =>
     apiFetch<{ success: boolean; userId: string; newCredits: number; message: string }>("/api/credits/confirm-test", {
       method: "POST",
@@ -219,8 +229,11 @@ export interface OrderPaymentStatusResponse {
 }
 
 export const paymentsApi = {
-  getOrderStatus: (idOrOrderNumber: string) =>
-    apiFetch<OrderPaymentStatusResponse>(`/api/payments/order-status/${encodeURIComponent(idOrOrderNumber)}`),
+  // refresh=true makes the API ask Kalo Pay directly when its webhook is late (no effect for Casso orders).
+  getOrderStatus: (idOrOrderNumber: string, refresh = false) =>
+    apiFetch<OrderPaymentStatusResponse>(
+      `/api/payments/order-status/${encodeURIComponent(idOrOrderNumber)}${refresh ? "?refresh=true" : ""}`
+    ),
   simulateCassoPayment: (idOrOrderNumber: string) =>
     apiFetch<{ success: boolean; message: string; orderNumber: string; status: string; transactionRef: string }>(
       `/api/payments/simulate-casso-payment/${encodeURIComponent(idOrOrderNumber)}`,

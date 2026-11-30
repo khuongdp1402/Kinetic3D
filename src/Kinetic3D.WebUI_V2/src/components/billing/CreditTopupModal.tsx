@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { X, Sparkles, Check, QrCode, Copy, CheckCircle2, ShieldCheck, Zap, ArrowLeft, RefreshCw, Lock } from "lucide-react";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useAppStore } from "@/store/useAppStore";
 import { Kinetic3DLogo } from "@/components/brand/Kinetic3DLogo";
-import { creditsApi } from "@/lib/api";
+import { creditsApi, ApiError } from "@/lib/api";
 import type { CreditPackageDto } from "@/types/api";
 
 const FALLBACK_PACKAGES: CreditPackageDto[] = [
@@ -28,7 +28,7 @@ export function CreditTopupModal({
   onClose,
   onSuccess,
 }: CreditTopupModalProps) {
-  const { user, isAuthenticated, addCredits } = useAuthStore();
+  const { user, isAuthenticated, addCredits, updateUser } = useAuthStore();
   const {
     isCreditModalOpen,
     closeCreditModal,
@@ -56,13 +56,18 @@ export function CreditTopupModal({
 
   const [qrDetails, setQrDetails] = useState<{
     topupCode: string;
+    transferContent: string;
     qrUrl: string;
     amount: number;
     bankId: string;
     accountNo: string;
     accountName: string;
     totalCredits: number;
+    // Kalo Pay: credits are granted by the server when the payment is confirmed, never by the client.
+    isKaloPay: boolean;
+    checkoutUrl: string | null;
   } | null>(null);
+  const [paymentMessage, setPaymentMessage] = useState<string | null>(null);
 
   const pollTimerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -79,29 +84,41 @@ export function CreditTopupModal({
     }
     setSelectedPkg(pkg);
     setIsProcessing(true);
+    setPaymentMessage(null);
 
     try {
       const res = await creditsApi.createOrder(pkg.id, currency, user?.email, user?.id);
       setQrDetails({
         topupCode: res.topupCode,
+        transferContent: res.vietQr.description,
         qrUrl: res.vietQr.qrUrl,
         amount: res.amount,
         bankId: res.vietQr.bankId,
         accountNo: res.vietQr.accountNo,
         accountName: res.vietQr.accountName,
         totalCredits: res.totalCredits,
+        isKaloPay: res.paymentProvider === "KaloPay",
+        checkoutUrl: res.kaloPay?.checkoutUrl ?? null,
       });
       setStep("payment");
-    } catch {
+    } catch (err) {
+      // Kalo Pay could not create the payment: never fall back to a QR the server does not know about.
+      if (err instanceof ApiError && err.status === 502) {
+        setPaymentMessage(err.message);
+        return;
+      }
       const topupCode = `KINETIC_${Date.now().toString().slice(-6)}`;
       setQrDetails({
         topupCode,
+        transferContent: topupCode,
         qrUrl: `https://img.vietqr.io/image/TIMO-9021597313131-compact2.png?amount=${pkg.priceVnd}&addInfo=${topupCode}&accountName=DO%20PHU%20KHUONG`,
         amount: pkg.priceVnd,
         bankId: "TIMO",
         accountNo: "9021597313131",
         accountName: "DO PHU KHUONG",
         totalCredits: pkg.credits + pkg.bonusCredits,
+        isKaloPay: false,
+        checkoutUrl: null,
       });
       setStep("payment");
     } finally {
@@ -149,6 +166,36 @@ export function CreditTopupModal({
     }
   }, [activeIsOpen, activePackageId]);
 
+  // Kalo Pay: the server already added the credits; show its balance instead of adding locally.
+  const completeKaloPayTopup = useCallback(
+    (userCredits: number) => {
+      updateUser({ credits: userCredits });
+      setPaymentMessage(null);
+      setStep("success");
+      if (onSuccess) onSuccess();
+    },
+    [updateUser, onSuccess]
+  );
+
+  // Kalo Pay: poll the top-up status until the webhook marks it paid.
+  useEffect(() => {
+    if (!activeIsOpen || step !== "payment" || !qrDetails?.isKaloPay) return;
+    const topupCode = qrDetails.topupCode;
+
+    pollTimerRef.current = setInterval(async () => {
+      try {
+        const status = await creditsApi.getTopupStatus(topupCode);
+        if (status.isPaid) completeKaloPayTopup(status.userCredits);
+      } catch {
+        // keep polling
+      }
+    }, 4000);
+
+    return () => {
+      if (pollTimerRef.current) clearInterval(pollTimerRef.current);
+    };
+  }, [activeIsOpen, step, qrDetails, completeKaloPayTopup]);
+
   if (!activeIsOpen) return null;
 
   const handleCopy = (text: string, field: string) => {
@@ -160,6 +207,22 @@ export function CreditTopupModal({
   const handleConfirmPaid = async () => {
     if (!qrDetails || !selectedPkg) return;
     setIsCheckingPayment(true);
+
+    if (qrDetails.isKaloPay) {
+      try {
+        const status = await creditsApi.getTopupStatus(qrDetails.topupCode, true);
+        if (status.isPaid) {
+          completeKaloPayTopup(status.userCredits);
+        } else {
+          setPaymentMessage("Chưa nhận được chuyển khoản. Hệ thống sẽ tự cộng credit ngay khi tiền về, bạn có thể thử lại sau ít phút.");
+        }
+      } catch (err) {
+        setPaymentMessage(err instanceof ApiError ? err.message : "Không kiểm tra được giao dịch, vui lòng thử lại.");
+      } finally {
+        setIsCheckingPayment(false);
+      }
+      return;
+    }
 
     try {
       if (user?.id) {
@@ -292,6 +355,10 @@ export function CreditTopupModal({
                 </div>
               </div>
 
+              {paymentMessage && (
+                <p className="mb-4 p-3 rounded-xl bg-red-950/40 border border-red-800 text-red-400 text-xs">{paymentMessage}</p>
+              )}
+
               {/* Packages Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {packages.map((pkg) => {
@@ -378,7 +445,10 @@ export function CreditTopupModal({
                 </div>
                 <button
                   type="button"
-                  onClick={() => setStep("select")}
+                  onClick={() => {
+                    setPaymentMessage(null);
+                    setStep("select");
+                  }}
                   className="flex items-center gap-1 text-xs text-[var(--c-white-60)] hover:text-white transition-colors"
                 >
                   <ArrowLeft size={14} />
@@ -449,11 +519,11 @@ export function CreditTopupModal({
                       <div>
                         <span className="text-[11px] text-[var(--c-white-60)] block font-sans">Nội dung chuyển khoản:</span>
                         <span className="text-sm font-bold text-amber-300 break-all">
-                          {qrDetails.topupCode}
+                          {qrDetails.transferContent}
                         </span>
                       </div>
                       <button
-                        onClick={() => handleCopy(qrDetails.topupCode, "code")}
+                        onClick={() => handleCopy(qrDetails.transferContent, "code")}
                         className="px-2.5 py-1 rounded bg-amber-400/20 text-amber-300 hover:bg-amber-400/30 text-[11px] font-mono transition-colors flex items-center gap-1 shrink-0 ml-2"
                       >
                         <Copy size={12} />
@@ -482,6 +552,19 @@ export function CreditTopupModal({
                         </>
                       )}
                     </button>
+                    {paymentMessage && (
+                      <p className="text-[11px] text-amber-300 text-center">{paymentMessage}</p>
+                    )}
+                    {qrDetails.isKaloPay && qrDetails.checkoutUrl && (
+                      <a
+                        href={qrDetails.checkoutUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block text-[11px] text-center underline text-[var(--c-lime)] hover:opacity-80"
+                      >
+                        Mở trang thanh toán Kalo Pay
+                      </a>
+                    )}
                     <p className="text-[11px] text-[var(--c-white-60)] text-center">
                       Hệ thống tự động kích hoạt token ngay khi tài khoản nhận được thanh toán.
                     </p>

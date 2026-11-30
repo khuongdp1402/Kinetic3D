@@ -55,6 +55,56 @@ namespace Kinetic3D.Infrastructure.Persistence.Migrations
                     b.ToTable("Categories");
                 });
 
+            modelBuilder.Entity("Kinetic3D.Domain.Entities.CreditTopup", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("AmountVnd")
+                        .HasColumnType("numeric");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Credits")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("KaloPayCheckoutUrl")
+                        .HasColumnType("text");
+
+                    b.Property<string>("KaloPayCode")
+                        .HasColumnType("text");
+
+                    b.Property<string>("KaloPayPaymentId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PackageId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("PaidAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("TopupCode")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TopupCode")
+                        .IsUnique();
+
+                    b.ToTable("CreditTopups");
+                });
+
             modelBuilder.Entity("Kinetic3D.Domain.Entities.CustomRequest", b =>
                 {
                     b.Property<Guid>("Id")
@@ -135,6 +185,15 @@ namespace Kinetic3D.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("CustomerPhone")
                         .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("KaloPayCheckoutUrl")
+                        .HasColumnType("text");
+
+                    b.Property<string>("KaloPayCode")
+                        .HasColumnType("text");
+
+                    b.Property<string>("KaloPayPaymentId")
                         .HasColumnType("text");
 
                     b.Property<string>("Note")
@@ -219,6 +278,26 @@ namespace Kinetic3D.Infrastructure.Persistence.Migrations
                     b.HasIndex("OrderId");
 
                     b.ToTable("OrderItems");
+                });
+
+            modelBuilder.Entity("Kinetic3D.Domain.Entities.PaymentWebhookEvent", b =>
+                {
+                    b.Property<string>("EventId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PaymentId")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("EventId");
+
+                    b.ToTable("PaymentWebhookEvents");
                 });
 
             modelBuilder.Entity("Kinetic3D.Domain.Entities.Product", b =>

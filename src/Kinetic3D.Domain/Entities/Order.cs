@@ -21,6 +21,10 @@ namespace Kinetic3D.Domain.Entities
         public decimal Total { get; set; }
         public OrderStatus Status { get; set; } = OrderStatus.Pending;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        // Kalo Pay payment request for this order (null when paid through Casso or COD).
+        public string? KaloPayPaymentId { get; set; }
+        public string? KaloPayCode { get; set; }
+        public string? KaloPayCheckoutUrl { get; set; }
         public ICollection<OrderItem> Items { get; set; } = new List<OrderItem>();
     }
 }

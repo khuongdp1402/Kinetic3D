@@ -1,16 +1,27 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Kinetic3D.Application.Common.Interfaces;
+using Kinetic3D.Application.Common.Payments;
 using Kinetic3D.Domain.Entities;
 using Kinetic3D.Domain.Enums;
+using Kinetic3D.Infrastructure.Services;
+using Kinetic3D.Infrastructure.Settings;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Kinetic3D.WebAPI.Controllers;
 
@@ -22,17 +33,42 @@ public class PaymentsController : ControllerBase
     private readonly ITelegramNotificationService _telegramService;
     private readonly IConfiguration _configuration;
     private readonly ILogger<PaymentsController> _logger;
+    private readonly IWebHostEnvironment _environment;
+    private readonly IKaloSyncService _kaloSyncService;
+    private readonly IKaloPayPaymentService _kaloPayPaymentService;
+    private readonly KaloPaySettings _kaloPaySettings;
 
     public PaymentsController(
         IApplicationDbContext context,
         ITelegramNotificationService telegramService,
         IConfiguration configuration,
-        ILogger<PaymentsController> logger)
+        ILogger<PaymentsController> logger,
+        IWebHostEnvironment environment,
+        IKaloSyncService kaloSyncService,
+        IKaloPayPaymentService kaloPayPaymentService,
+        IOptions<KaloPaySettings> kaloPaySettings)
     {
         _context = context;
         _telegramService = telegramService;
         _configuration = configuration;
         _logger = logger;
+        _environment = environment;
+        _kaloSyncService = kaloSyncService;
+        _kaloPayPaymentService = kaloPayPaymentService;
+        _kaloPaySettings = kaloPaySettings.Value;
+    }
+
+    // Fake-payment and test endpoints exist only on a local Development machine that opted in explicitly
+    // (PaymentSettings:AllowSimulation=true). Anywhere else they answer 404 so nobody can mark an order paid.
+    private bool SimulationAllowed() =>
+        _environment.IsDevelopment() && _configuration.GetValue<bool>("PaymentSettings:AllowSimulation");
+
+    private static bool TokensMatch(string? provided, string expected)
+    {
+        if (string.IsNullOrEmpty(provided)) return false;
+        var a = Encoding.UTF8.GetBytes(provided);
+        var b = Encoding.UTF8.GetBytes(expected);
+        return a.Length == b.Length && CryptographicOperations.FixedTimeEquals(a, b);
     }
 
     [HttpPost("casso-webhook")]
@@ -41,13 +77,22 @@ public class PaymentsController : ControllerBase
         [FromBody] CassoWebhookPayload payload,
         CancellationToken cancellationToken)
     {
-        var configuredToken = _configuration["CassoSettings:WebhookSecret"] 
-                              ?? Environment.GetEnvironmentVariable("CASSO_WEBHOOK_SECRET");
+        // appsettings.json keeps an empty value, so an empty string must fall through to the environment variable.
+        var configured = _configuration["CassoSettings:WebhookSecret"];
+        var configuredToken = string.IsNullOrWhiteSpace(configured)
+            ? Environment.GetEnvironmentVariable("CASSO_WEBHOOK_SECRET")
+            : configured;
 
-        // Validate secure token if configured
-        if (!string.IsNullOrWhiteSpace(configuredToken) && secureToken != configuredToken)
+        // Fail closed: without a configured secret nobody may mark orders paid.
+        if (string.IsNullOrWhiteSpace(configuredToken))
         {
-            _logger.LogWarning("[CassoWebhook] Sai Secure-Token từ Casso: {Token}", secureToken);
+            _logger.LogError("[CassoWebhook] CassoSettings:WebhookSecret chưa cấu hình: từ chối mọi webhook");
+            return StatusCode(503, new { error = 1, message = "Webhook secret is not configured" });
+        }
+
+        if (!TokensMatch(secureToken, configuredToken))
+        {
+            _logger.LogWarning("[CassoWebhook] Sai Secure-Token (không ghi giá trị vào log)");
             return Unauthorized(new { error = 1, message = "Invalid secure token" });
         }
 
@@ -62,6 +107,20 @@ public class PaymentsController : ControllerBase
         {
             _logger.LogInformation("[CassoWebhook] Giao dịch mới: ID={Id}, TID={Tid}, Số tiền={Amount}, Nội dung={Desc}", 
                 tx.Id, tx.Tid, tx.Amount, tx.Description);
+
+            // Idempotency: a transaction without a tid cannot be de-duplicated, and a tid already written on an
+            // order (re-delivered webhook) must not be applied again.
+            if (string.IsNullOrWhiteSpace(tx.Tid) || tx.Amount <= 0)
+            {
+                _logger.LogWarning("[CassoWebhook] Bỏ qua giao dịch thiếu TID hoặc số tiền không hợp lệ: ID={Id}", tx.Id);
+                continue;
+            }
+            var tidMarker = $"TID={tx.Tid} ";
+            if (await _context.Orders.AnyAsync(o => o.Note != null && o.Note.Contains(tidMarker), cancellationToken))
+            {
+                _logger.LogInformation("[CassoWebhook] TID={Tid} đã xử lý trước đó: bỏ qua", tx.Tid);
+                continue;
+            }
 
             // Match regex for order number KN3D-YYYYMMDD-XXXXXX or KINETIC_...
             var match = Regex.Match(tx.Description, @"(KN3D-\d{8}-[A-Z0-9]{6}|KINETIC_[A-Za-z0-9_-]+)", RegexOptions.IgnoreCase);
@@ -108,30 +167,96 @@ public class PaymentsController : ControllerBase
 
                 // Notify workshop via Telegram
                 _ = _telegramService.SendPaymentSuccessNotificationAsync(order, tx.Amount, tx.Tid, cancellationToken);
+                _kaloSyncService.OrderPaid(order, tx.Amount, tx.Tid);
             }
         }
 
         return Ok(new { error = 0, message = $"Successfully processed {processedCount} transactions" });
     }
 
-    [HttpGet("order-status/{idOrOrderNumber}")]
-    public async Task<IActionResult> GetOrderStatus(string idOrOrderNumber, CancellationToken cancellationToken)
+    // Kalo Pay webhook (contract: kalo-pay-gateway/docs/API.md section 4). The signature covers the raw body bytes,
+    // so the body is read as-is and never re-serialized before verification.
+    [HttpPost("kalopay-webhook")]
+    [RequestSizeLimit(256 * 1024)]
+    public async Task<IActionResult> HandleKaloPayWebhook(
+        [FromHeader(Name = "X-KaloPay-Timestamp")] string? timestamp,
+        [FromHeader(Name = "X-KaloPay-Signature")] string? signature,
+        CancellationToken cancellationToken)
     {
-        Order? order = null;
-
-        if (Guid.TryParse(idOrOrderNumber, out var guidId))
+        // Fail closed: without a configured secret nobody may mark orders paid.
+        if (!_kaloPaySettings.IsConfigured || string.IsNullOrWhiteSpace(_kaloPaySettings.WebhookSecret))
         {
-            order = await _context.Orders.FirstOrDefaultAsync(o => o.Id == guidId, cancellationToken);
+            _logger.LogError("[KaloPayWebhook] KaloPaySettings chưa cấu hình: từ chối mọi webhook");
+            return StatusCode(503, new { message = "Kalo Pay is not configured" });
         }
 
-        if (order == null)
+        Request.EnableBuffering();
+        byte[] rawBody;
+        using (var buffer = new MemoryStream())
         {
-            order = await _context.Orders.FirstOrDefaultAsync(o => o.OrderNumber.ToUpper() == idOrOrderNumber.ToUpper(), cancellationToken);
+            await Request.Body.CopyToAsync(buffer, cancellationToken);
+            rawBody = buffer.ToArray();
         }
+        Request.Body.Position = 0;
+
+        if (!KaloPaySignature.Verify(_kaloPaySettings.WebhookSecret.Trim(), timestamp, signature, rawBody, DateTimeOffset.UtcNow))
+        {
+            _logger.LogWarning("[KaloPayWebhook] Chữ ký sai hoặc timestamp quá 300 s (không ghi giá trị vào log)");
+            return Unauthorized(new { message = "Invalid signature" });
+        }
+
+        KaloPayEvent? evt;
+        try
+        {
+            evt = JsonSerializer.Deserialize<KaloPayEvent>(rawBody);
+        }
+        catch (JsonException)
+        {
+            return BadRequest(new { message = "Invalid JSON body" });
+        }
+        if (evt == null)
+        {
+            return BadRequest(new { message = "Empty body" });
+        }
+
+        try
+        {
+            var outcome = await _kaloPayPaymentService.HandleEventAsync(evt, cancellationToken);
+            _logger.LogInformation("[KaloPayWebhook] Sự kiện {EventId} ({Type}): {Outcome}", evt.Id, evt.Type, outcome);
+            return Ok(new { received = true, outcome = outcome.ToString() });
+        }
+        catch (Exception ex)
+        {
+            // Non-2xx makes Kalo Pay retry later; the event was not recorded because its transaction rolled back.
+            _logger.LogError(ex, "[KaloPayWebhook] Xử lý sự kiện {EventId} thất bại", evt.Id);
+            return StatusCode(500, new { message = "Processing failed, retry later" });
+        }
+    }
+
+    [HttpGet("order-status/{idOrOrderNumber}")]
+    public async Task<IActionResult> GetOrderStatus(string idOrOrderNumber, CancellationToken cancellationToken, [FromQuery] bool refresh = false)
+    {
+        var order = await FindOrderAsync(idOrOrderNumber, cancellationToken);
 
         if (order == null)
         {
             return NotFound(new { message = "Không tìm thấy đơn hàng." });
+        }
+
+        // "Tôi đã chuyển" with a late webhook: ask Kalo Pay directly (throttled per payment inside the service).
+        if (refresh && order.Status == OrderStatus.Pending && !string.IsNullOrEmpty(order.KaloPayPaymentId) && _kaloPaySettings.IsConfigured)
+        {
+            try
+            {
+                if (await _kaloPayPaymentService.RefreshAsync(order.KaloPayPaymentId, cancellationToken))
+                {
+                    order = await FindOrderAsync(order.Id.ToString(), cancellationToken) ?? order;
+                }
+            }
+            catch (KaloPayException ex)
+            {
+                _logger.LogWarning("[KaloPay] Hỏi trạng thái payment của đơn {OrderNumber} thất bại: {Error}", order.OrderNumber, ex.Message);
+            }
         }
 
         bool isPaid = order.Status == OrderStatus.Processing || 
@@ -151,9 +276,24 @@ public class PaymentsController : ControllerBase
         });
     }
 
+    // No tracking: the Kalo Pay service updates orders with ExecuteUpdate, which a tracked instance would hide.
+    private async Task<Order?> FindOrderAsync(string idOrOrderNumber, CancellationToken cancellationToken)
+    {
+        if (Guid.TryParse(idOrOrderNumber, out var guidId))
+        {
+            var byId = await _context.Orders.AsNoTracking().FirstOrDefaultAsync(o => o.Id == guidId, cancellationToken);
+            if (byId != null) return byId;
+        }
+
+        return await _context.Orders.AsNoTracking()
+            .FirstOrDefaultAsync(o => o.OrderNumber.ToUpper() == idOrOrderNumber.ToUpper(), cancellationToken);
+    }
+
     [HttpPost("simulate-casso-payment/{idOrOrderNumber}")]
     public async Task<IActionResult> SimulateCassoPayment(string idOrOrderNumber, CancellationToken cancellationToken)
     {
+        if (!SimulationAllowed()) return NotFound();
+
         Order? order = null;
 
         if (Guid.TryParse(idOrOrderNumber, out var guidId))
@@ -198,6 +338,8 @@ public class PaymentsController : ControllerBase
     [HttpPost("test-telegram")]
     public async Task<IActionResult> TestTelegram([FromBody] TestTelegramRequest? request, CancellationToken cancellationToken)
     {
+        if (!SimulationAllowed()) return NotFound();
+
         var message = request?.Message ?? "Đây là tin nhắn kiểm tra kết nối từ hệ thống Kinetic3D.";
         var success = await _telegramService.SendTestMessageAsync(message, cancellationToken);
         return Ok(new

@@ -89,10 +89,24 @@ services:
       - MinioSettings__PublicEndpoint=localhost:9000
       - MeilisearchSettings__Endpoint=http://meilisearch:7700
       - ASPNETCORE_ENVIRONMENT=Development
-      - GoogleSettings__ClientId=769330965816-b43m8bgmaji0pegp7r58uqbd0up1mls5.apps.googleusercontent.com
-      - GoogleSettings__ClientSecret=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
-      - TripoSettings__ApiKey=tsk_lEA-ZKk5yNHUcnpj7kvTGvfUM-GNxHF-OKXm5PqFIYA
-      - "CassoSettings__WebhookSecret=ZZg;NLZ3daPf2&iN"
+      - GoogleSettings__ClientId=${GOOGLE_CLIENT_ID:?set GOOGLE_CLIENT_ID in .env}
+      - GoogleSettings__ClientSecret=${GOOGLE_CLIENT_SECRET:?set GOOGLE_CLIENT_SECRET in .env}
+      - TripoSettings__ApiKey=${TRIPO_API_KEY:?set TRIPO_API_KEY in .env}
+      - "CassoSettings__WebhookSecret=${CASSO_WEBHOOK_SECRET:?set CASSO_WEBHOOK_SECRET in .env}"
+      - JwtSettings__Secret=${JWT_SECRET:?set JWT_SECRET (>= 32 chars) in .env}
+      # Fake "paid" endpoint for local testing only; off unless set to true AND environment is Development
+      - PaymentSettings__AllowSimulation=${PAYMENT_ALLOW_SIMULATION:-false}
+      # Payment provider: Casso (default) or KaloPay. With KaloPay all four KALOPAY_* are required (checked at API startup)
+      - PaymentSettings__Provider=${PAYMENT_PROVIDER:-Casso}
+      - KaloPaySettings__BaseUrl=${KALOPAY_BASE_URL:-}
+      - KaloPaySettings__ApiKey=${KALOPAY_API_KEY:-}
+      - KaloPaySettings__WebhookSecret=${KALOPAY_WEBHOOK_SECRET:-}
+      - KaloPaySettings__Livemode=${KALOPAY_LIVEMODE:-}
+      # Kalo CRM sync (optional): off unless all four are set
+      - KaloSettings__BaseUrl=${KALO_BASE_URL:-}
+      - KaloSettings__AccountId=${KALO_ACCOUNT_ID:-}
+      - KaloSettings__ApiToken=${KALO_API_TOKEN:-}
+      - KaloSettings__InboxId=${KALO_INBOX_ID:-}
     ports:
       - "5099:8080"
     networks:
@@ -109,8 +123,8 @@ services:
     environment:
       - NEXT_PUBLIC_API_URL=http://localhost:5099
       - INTERNAL_API_URL=http://backend:8080
-      - NEXT_PUBLIC_GOOGLE_CLIENT_ID=769330965816-b43m8bgmaji0pegp7r58uqbd0up1mls5.apps.googleusercontent.com
-      - TRIPO_API_KEY=tsk_lEA-ZKk5yNHUcnpj7kvTGvfUM-GNxHF-OKXm5PqFIYA
+      - NEXT_PUBLIC_GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:?set GOOGLE_CLIENT_ID in .env}
+      - TRIPO_API_KEY=${TRIPO_API_KEY:?set TRIPO_API_KEY in .env}
     ports:
       - "3003:3000"
     networks:

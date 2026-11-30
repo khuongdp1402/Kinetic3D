@@ -19,6 +19,8 @@ namespace Kinetic3D.Infrastructure.Persistence
         public DbSet<User> Users { get; set; }
         public DbSet<CustomRequest> CustomRequests { get; set; }
         public DbSet<DeviceClaim> DeviceClaims { get; set; }
+        public DbSet<CreditTopup> CreditTopups { get; set; }
+        public DbSet<PaymentWebhookEvent> PaymentWebhookEvents { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -83,6 +85,17 @@ namespace Kinetic3D.Infrastructure.Persistence
             modelBuilder.Entity<CustomRequest>()
                 .Property(c => c.Status)
                 .HasConversion<string>();
+
+            modelBuilder.Entity<CreditTopup>()
+                .HasIndex(t => t.TopupCode)
+                .IsUnique();
+
+            modelBuilder.Entity<CreditTopup>()
+                .Property(t => t.Status)
+                .HasConversion<string>();
+
+            modelBuilder.Entity<PaymentWebhookEvent>()
+                .HasKey(e => e.EventId);
         }
     }
 }

@@ -13,11 +13,16 @@ public class CreateCustomRequestCommandHandler : IRequestHandler<CreateCustomReq
 {
     private readonly IApplicationDbContext _context;
     private readonly ICurrentUserService _currentUserService;
+    private readonly IKaloSyncService _kaloSyncService;
 
-    public CreateCustomRequestCommandHandler(IApplicationDbContext context, ICurrentUserService currentUserService)
+    public CreateCustomRequestCommandHandler(
+        IApplicationDbContext context,
+        ICurrentUserService currentUserService,
+        IKaloSyncService kaloSyncService)
     {
         _context = context;
         _currentUserService = currentUserService;
+        _kaloSyncService = kaloSyncService;
     }
 
     public async Task<CustomRequestDto> Handle(CreateCustomRequestCommand request, CancellationToken cancellationToken)
@@ -35,6 +40,7 @@ public class CreateCustomRequestCommandHandler : IRequestHandler<CreateCustomReq
 
         _context.CustomRequests.Add(customRequest);
         await _context.SaveChangesAsync(cancellationToken);
+        _kaloSyncService.CustomRequestCreated(customRequest);
 
         return customRequest.ToDto();
     }
