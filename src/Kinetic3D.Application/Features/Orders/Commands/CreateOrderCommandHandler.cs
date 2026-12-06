@@ -20,15 +20,18 @@ public class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, Ord
     private readonly IApplicationDbContext _context;
     private readonly ICurrentUserService _currentUserService;
     private readonly ITelegramNotificationService _telegramNotificationService;
+    private readonly IKaloSyncService _kaloSyncService;
 
     public CreateOrderCommandHandler(
         IApplicationDbContext context,
         ICurrentUserService currentUserService,
-        ITelegramNotificationService telegramNotificationService)
+        ITelegramNotificationService telegramNotificationService,
+        IKaloSyncService kaloSyncService)
     {
         _context = context;
         _currentUserService = currentUserService;
         _telegramNotificationService = telegramNotificationService;
+        _kaloSyncService = kaloSyncService;
     }
 
     public async Task<OrderDto> Handle(CreateOrderCommand request, CancellationToken cancellationToken)
@@ -91,6 +94,7 @@ public class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, Ord
 
         // Fire and forget or await telegram notification safely
         _ = _telegramNotificationService.SendOrderCreatedNotificationAsync(order, cancellationToken);
+        _kaloSyncService.OrderCreated(order);
 
         return order.ToDto();
     }

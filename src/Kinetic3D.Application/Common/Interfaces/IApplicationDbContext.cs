@@ -15,6 +15,8 @@ public interface IApplicationDbContext
     DbSet<User> Users { get; }
     DbSet<CustomRequest> CustomRequests { get; }
     DbSet<DeviceClaim> DeviceClaims { get; }
+    DbSet<CreditTopup> CreditTopups { get; }
+    DbSet<PaymentWebhookEvent> PaymentWebhookEvents { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

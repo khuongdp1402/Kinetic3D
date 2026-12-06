@@ -25,6 +25,9 @@ public class CreateOrderCommand : IRequest<OrderDto>
 
     public string? Note { get; set; }
 
+    // "qr" (default) or "cod". COD orders get no Kalo Pay payment request.
+    public string? PaymentMethod { get; set; }
+
     [Required(ErrorMessage = "Đơn hàng phải có ít nhất 1 sản phẩm.")]
     [MinLength(1, ErrorMessage = "Đơn hàng phải có ít nhất 1 sản phẩm.")]
     public List<CreateOrderItemDto> Items { get; set; } = new List<CreateOrderItemDto>();

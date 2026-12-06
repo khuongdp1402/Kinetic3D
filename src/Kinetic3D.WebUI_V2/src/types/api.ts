@@ -70,6 +70,20 @@ export interface OrderDto {
   status: string;
   createdAt: string;
   items: OrderItemDto[];
+  // Only on the create response: configured provider and, for KaloPay, the VietQR (null if it could not be created).
+  paymentProvider?: "Casso" | "KaloPay" | null;
+  kaloPay?: KaloPayCheckoutDto | null;
+}
+
+export interface KaloPayCheckoutDto {
+  paymentId: string;
+  code: string;
+  transferContent: string;
+  amount: number;
+  qrImageUrl: string | null;
+  checkoutUrl: string | null;
+  expiresAt: string | null;
+  bank: { code: string; name: string; accountNumber: string; accountName: string };
 }
 
 export interface CreateOrderItemInput {
@@ -86,6 +100,7 @@ export interface CreateOrderInput {
   shippingAddress: string;
   shippingCity: string;
   note?: string;
+  paymentMethod?: "qr" | "cod";
   items: CreateOrderItemInput[];
 }
 

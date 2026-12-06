@@ -34,6 +34,16 @@ services:
       - TripoSettings__ApiKey=${TRIPO_API_KEY}
       - CassoSettings__WebhookSecret=${CASSO_WEBHOOK_SECRET}
       - JwtSettings__Secret=${JWT_SECRET}
+      - PaymentSettings__AllowSimulation=${PAYMENT_ALLOW_SIMULATION:-false}
+      - PaymentSettings__Provider=${PAYMENT_PROVIDER:-Casso}
+      - KaloPaySettings__BaseUrl=${KALOPAY_BASE_URL:-}
+      - KaloPaySettings__ApiKey=${KALOPAY_API_KEY:-}
+      - KaloPaySettings__WebhookSecret=${KALOPAY_WEBHOOK_SECRET:-}
+      - KaloPaySettings__Livemode=${KALOPAY_LIVEMODE:-}
+      - KaloSettings__BaseUrl=${KALO_BASE_URL:-}
+      - KaloSettings__AccountId=${KALO_ACCOUNT_ID:-}
+      - KaloSettings__ApiToken=${KALO_API_TOKEN:-}
+      - KaloSettings__InboxId=${KALO_INBOX_ID:-}
     ports:
       - "${BACKEND_HOST_PORT:-5099}:8080"
     networks:

@@ -7,6 +7,7 @@ import { useCartStore } from "@/store/useCartStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useAppStore } from "@/store/useAppStore";
 import { ordersApi, paymentsApi, authApi, ApiError } from "@/lib/api";
+import type { KaloPayCheckoutDto } from "@/types/api";
 import { getDeviceFingerprint } from "@/lib/deviceFingerprint";
 import { Check, Copy, QrCode, Truck, ShieldCheck, RefreshCw, Sparkles, AlertCircle, CheckCircle2, Lock, LogIn } from "lucide-react";
 import { Kinetic3DLogo } from "@/components/brand/Kinetic3DLogo";
@@ -31,6 +32,9 @@ export default function CheckoutPage() {
   const [placedTotal, setPlacedTotal] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
+  // Set from the create-order response: KaloPay returns its own QR, bank and transfer content.
+  const [paymentProvider, setPaymentProvider] = useState<"Casso" | "KaloPay">("Casso");
+  const [kaloPay, setKaloPay] = useState<KaloPayCheckoutDto | null>(null);
 
   const [paymentMethod, setPaymentMethod] = useState<"casso" | "cod">("casso");
   const [email, setEmail] = useState("");
@@ -91,6 +95,7 @@ export default function CheckoutPage() {
         shippingAddress: address,
         shippingCity: city,
         note: `[Phương thức: ${paymentMethod === "casso" ? "Chuyển khoản QR" : "COD"}] ${note || ""}`.trim(),
+        paymentMethod: paymentMethod === "casso" ? "qr" : "cod",
         items: items.map((item) => ({
           productId: item.productId,
           quantity: item.quantity,
@@ -100,6 +105,8 @@ export default function CheckoutPage() {
 
       setOrderNumber(order.orderNumber);
       setPlacedTotal(order.total);
+      setPaymentProvider(order.paymentProvider === "KaloPay" ? "KaloPay" : "Casso");
+      setKaloPay(order.kaloPay ?? null);
       setOrderPlaced(true);
       clearCart();
 
@@ -201,8 +208,21 @@ export default function CheckoutPage() {
     );
   }
 
+  // Kalo Pay: QR, bank and transfer content come from the API. Casso: fixed bank, order number as content.
+  const isKaloPay = paymentProvider === "KaloPay";
+  const bankInfo = isKaloPay && kaloPay
+    ? {
+        bankName: kaloPay.bank.name || kaloPay.bank.code,
+        accountNumber: kaloPay.bank.accountNumber,
+        accountName: kaloPay.bank.accountName,
+      }
+    : CASSO_BANK_INFO;
+  const transferContent = isKaloPay && kaloPay ? kaloPay.transferContent : orderNumber;
+
   // VietQR URL builder using Casso specifications
-  const vietQrUrl = orderNumber
+  const vietQrUrl = isKaloPay
+    ? kaloPay?.qrImageUrl ?? ""
+    : orderNumber
     ? `https://img.vietqr.io/image/${CASSO_BANK_INFO.bankId}-${CASSO_BANK_INFO.accountNumber}-compact2.png?amount=${placedTotal}&addInfo=${encodeURIComponent(orderNumber)}&accountName=${encodeURIComponent(CASSO_BANK_INFO.accountName)}`
     : "";
 
@@ -265,18 +285,30 @@ export default function CheckoutPage() {
             </div>
           </div>
 
+          {/* Kalo Pay could not create the payment: the order exists, ask the customer to contact the shop */}
+          {paymentMethod === "casso" && isKaloPay && !kaloPay && !isPaid && (
+            <div className="p-4 rounded-xl bg-red-950/40 border border-red-800 text-red-400 text-xs font-mono flex items-center gap-2 mb-8">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>
+                Chưa tạo được mã QR thanh toán. Đơn hàng {orderNumber} đã được ghi nhận, vui lòng liên hệ Kinetic3D để được hướng dẫn chuyển khoản.
+              </span>
+            </div>
+          )}
+
           {/* Bank Transfer Payment Box */}
-          {paymentMethod === "casso" && (
+          {paymentMethod === "casso" && (!isKaloPay || kaloPay) && (
             <div className="grid grid-cols-1 md:grid-cols-12 gap-6 p-6 sm:p-8 rounded-2xl border mb-8" style={{ backgroundColor: "var(--c-bg-card)", borderColor: "var(--c-white-15)" }}>
               {/* QR Code Column */}
               <div className="md:col-span-5 flex flex-col items-center justify-center text-center p-4 rounded-xl" style={{ backgroundColor: "var(--c-bg-deep)", border: "1px solid var(--c-white-10)" }}>
                 <div className="relative w-60 h-60 bg-white p-3 rounded-2xl shadow-xl flex items-center justify-center overflow-hidden">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={vietQrUrl}
-                    alt="Mã QR thanh toán"
-                    className={`w-full h-full object-contain transition-opacity duration-300 ${isPaid ? "opacity-30 blur-[1px]" : "opacity-100"}`}
-                  />
+                  {vietQrUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={vietQrUrl}
+                      alt="Mã QR thanh toán"
+                      className={`w-full h-full object-contain transition-opacity duration-300 ${isPaid ? "opacity-30 blur-[1px]" : "opacity-100"}`}
+                    />
+                  )}
                   {isPaid && (
                     <div className="absolute inset-0 flex flex-col items-center justify-center bg-green-950/85 text-white p-4">
                       <div className="w-12 h-12 rounded-full bg-green-500 flex items-center justify-center text-white mb-2 shadow-lg">
@@ -295,6 +327,17 @@ export default function CheckoutPage() {
                     <span>Đang chờ đối soát chuyển khoản...</span>
                   </div>
                 )}
+
+                {!isPaid && isKaloPay && kaloPay?.checkoutUrl && (
+                  <a
+                    href={kaloPay.checkoutUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-3 text-xs font-mono underline text-[var(--c-lime)] hover:opacity-80"
+                  >
+                    Mở trang thanh toán Kalo Pay
+                  </a>
+                )}
               </div>
 
               {/* Bank Details & Copy Info Column */}
@@ -308,17 +351,17 @@ export default function CheckoutPage() {
                     <div className="flex items-center justify-between p-2.5 rounded-lg" style={{ backgroundColor: "var(--c-bg-deep)", border: "1px solid var(--c-white-05)" }}>
                       <div>
                         <span className="block" style={{ color: "var(--c-white-40)" }}>Ngân hàng:</span>
-                        <span className="font-bold" style={{ color: "var(--c-white)" }}>{CASSO_BANK_INFO.bankName}</span>
+                        <span className="font-bold" style={{ color: "var(--c-white)" }}>{bankInfo.bankName}</span>
                       </div>
                     </div>
 
                     <div className="flex items-center justify-between p-2.5 rounded-lg" style={{ backgroundColor: "var(--c-bg-deep)", border: "1px solid var(--c-white-05)" }}>
                       <div>
                         <span className="block" style={{ color: "var(--c-white-40)" }}>Số tài khoản:</span>
-                        <span className="font-bold text-sm text-[var(--c-lime)]">{CASSO_BANK_INFO.accountNumber}</span>
+                        <span className="font-bold text-sm text-[var(--c-lime)]">{bankInfo.accountNumber}</span>
                       </div>
                       <button
-                        onClick={() => copyToClipboard(CASSO_BANK_INFO.accountNumber, "acc")}
+                        onClick={() => copyToClipboard(bankInfo.accountNumber, "acc")}
                         className="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 text-white flex items-center gap-1 transition-colors cursor-pointer"
                       >
                         <Copy className="w-3 h-3" />
@@ -329,7 +372,7 @@ export default function CheckoutPage() {
                     <div className="flex items-center justify-between p-2.5 rounded-lg" style={{ backgroundColor: "var(--c-bg-deep)", border: "1px solid var(--c-white-05)" }}>
                       <div>
                         <span className="block" style={{ color: "var(--c-white-40)" }}>Chủ tài khoản:</span>
-                        <span className="font-bold" style={{ color: "var(--c-white)" }}>{CASSO_BANK_INFO.accountName}</span>
+                        <span className="font-bold" style={{ color: "var(--c-white)" }}>{bankInfo.accountName}</span>
                       </div>
                     </div>
 
@@ -350,10 +393,10 @@ export default function CheckoutPage() {
                     <div className="flex items-center justify-between p-2.5 rounded-lg border border-amber-400/30 bg-amber-500/10">
                       <div>
                         <span className="block text-[10px] text-amber-300 font-bold uppercase">Nội dung chuyển khoản (Bắt buộc):</span>
-                        <span className="font-bold text-sm text-amber-200">{orderNumber}</span>
+                        <span className="font-bold text-sm text-amber-200">{transferContent}</span>
                       </div>
                       <button
-                        onClick={() => copyToClipboard(orderNumber, "memo")}
+                        onClick={() => copyToClipboard(transferContent, "memo")}
                         className="px-2.5 py-1 rounded bg-amber-400 text-black font-bold flex items-center gap-1 hover:opacity-90 transition-opacity cursor-pointer"
                       >
                         <Copy className="w-3 h-3" />
@@ -370,7 +413,7 @@ export default function CheckoutPage() {
                       onClick={async () => {
                         setIsPolling(true);
                         try {
-                          const res = await paymentsApi.getOrderStatus(orderNumber);
+                          const res = await paymentsApi.getOrderStatus(orderNumber, true);
                           if (res.isPaid) {
                             setIsPaid(true);
                             setIsPolling(false);
