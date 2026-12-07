@@ -97,8 +97,8 @@ export function CreditTopupModal({
         accountNo: res.vietQr.accountNo,
         accountName: res.vietQr.accountName,
         totalCredits: res.totalCredits,
-        isKaloPay: res.paymentProvider === "KaloPay",
-        checkoutUrl: res.kaloPay?.checkoutUrl ?? null,
+        isKaloPay: res.paymentProvider === "VietQR" || res.paymentProvider === "KaloPay",
+        checkoutUrl: null,
       });
       setStep("payment");
     } catch (err) {
@@ -554,16 +554,6 @@ export function CreditTopupModal({
                     </button>
                     {paymentMessage && (
                       <p className="text-[11px] text-amber-300 text-center">{paymentMessage}</p>
-                    )}
-                    {qrDetails.isKaloPay && qrDetails.checkoutUrl && (
-                      <a
-                        href={qrDetails.checkoutUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block text-[11px] text-center underline text-[var(--c-lime)] hover:opacity-80"
-                      >
-                        Mở trang thanh toán Kalo Pay
-                      </a>
                     )}
                     <p className="text-[11px] text-[var(--c-white-60)] text-center">
                       Hệ thống tự động kích hoạt token ngay khi tài khoản nhận được thanh toán.

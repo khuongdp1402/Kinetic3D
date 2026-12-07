@@ -110,8 +110,8 @@ public sealed record KaloPayCheckoutDto(
         payment.Code,
         string.IsNullOrWhiteSpace(payment.TransferContent) ? payment.Code : payment.TransferContent,
         payment.Amount,
-        payment.QrImageUrl,
-        payment.CheckoutUrl,
+        string.IsNullOrWhiteSpace(payment.Id) ? null : $"/api/payments/qr/{Uri.EscapeDataString(payment.Id)}",
+        null,
         payment.ExpiresAt,
         new KaloPayBankDto(
             payment.Bank?.Code ?? string.Empty,

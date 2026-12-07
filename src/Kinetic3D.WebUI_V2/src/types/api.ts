@@ -71,7 +71,8 @@ export interface OrderDto {
   createdAt: string;
   items: OrderItemDto[];
   // Only on the create response: configured provider and, for KaloPay, the VietQR (null if it could not be created).
-  paymentProvider?: "Casso" | "KaloPay" | null;
+  paymentProvider?: "Casso" | "VietQR" | "KaloPay" | null;
+  bankTransfer?: KaloPayCheckoutDto | null;
   kaloPay?: KaloPayCheckoutDto | null;
 }
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 using Kinetic3D.Application.Common.Payments;
 
 namespace Kinetic3D.Application.Features.Orders.DTOs;
@@ -21,7 +22,7 @@ public record OrderDto(
     DateTime CreatedAt,
     List<OrderItemDto> Items)
 {
-    // Set only by order creation: the configured provider (Casso | KaloPay) and, for KaloPay, the VietQR to show.
     public string? PaymentProvider { get; init; }
+    [JsonPropertyName("bankTransfer")]
     public KaloPayCheckoutDto? KaloPay { get; init; }
 }

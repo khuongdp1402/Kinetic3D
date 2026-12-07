@@ -213,8 +213,8 @@ public class CreditsController : ControllerBase
             Amount = pkg.PriceVnd,
             Currency = "VND",
             TotalCredits = topup.Credits,
-            PaymentProvider = PaymentProviders.KaloPay,
-            KaloPay = payment,
+            PaymentProvider = "VietQR",
+            BankTransfer = payment,
             VietQr = new
             {
                 BankId = payment.Bank.Code,

@@ -98,7 +98,7 @@ public class OrdersController : ControllerBase
     public async Task<IActionResult> CreateOrder([FromBody] CreateOrderCommand command, CancellationToken cancellationToken)
     {
         var result = await _mediator.Send(command, cancellationToken);
-        result = result with { PaymentProvider = _paymentSettings.ProviderName };
+        result = result with { PaymentProvider = _paymentSettings.IsKaloPay ? "VietQR" : _paymentSettings.ProviderName };
 
         var isCod = string.Equals(command.PaymentMethod?.Trim(), "cod", StringComparison.OrdinalIgnoreCase);
         if (_paymentSettings.IsKaloPay && !isCod)

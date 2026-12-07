@@ -156,7 +156,8 @@ export const creditsApi = {
       amount: number;
       currency: string;
       totalCredits: number;
-      paymentProvider?: "KaloPay";
+      paymentProvider?: "VietQR" | "KaloPay";
+      bankTransfer?: KaloPayCheckoutDto;
       kaloPay?: KaloPayCheckoutDto;
       vietQr: {
         bankId: string;

@@ -105,8 +105,9 @@ export default function CheckoutPage() {
 
       setOrderNumber(order.orderNumber);
       setPlacedTotal(order.total);
-      setPaymentProvider(order.paymentProvider === "KaloPay" ? "KaloPay" : "Casso");
-      setKaloPay(order.kaloPay ?? null);
+      const isGateway = order.paymentProvider === "VietQR" || order.paymentProvider === "KaloPay";
+      setPaymentProvider(isGateway ? "KaloPay" : "Casso");
+      setKaloPay(order.bankTransfer ?? order.kaloPay ?? null);
       setOrderPlaced(true);
       clearCart();
 
@@ -326,17 +327,6 @@ export default function CheckoutPage() {
                     <RefreshCw className={`w-3 h-3 ${isPolling ? "animate-spin" : ""}`} />
                     <span>Đang chờ đối soát chuyển khoản...</span>
                   </div>
-                )}
-
-                {!isPaid && isKaloPay && kaloPay?.checkoutUrl && (
-                  <a
-                    href={kaloPay.checkoutUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-3 text-xs font-mono underline text-[var(--c-lime)] hover:opacity-80"
-                  >
-                    Mở trang thanh toán Kalo Pay
-                  </a>
                 )}
               </div>
 

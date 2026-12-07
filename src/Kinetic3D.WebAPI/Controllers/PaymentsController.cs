@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -37,6 +38,7 @@ public class PaymentsController : ControllerBase
     private readonly IKaloSyncService _kaloSyncService;
     private readonly IKaloPayPaymentService _kaloPayPaymentService;
     private readonly KaloPaySettings _kaloPaySettings;
+    private readonly IHttpClientFactory _httpClientFactory;
 
     public PaymentsController(
         IApplicationDbContext context,
@@ -46,7 +48,8 @@ public class PaymentsController : ControllerBase
         IWebHostEnvironment environment,
         IKaloSyncService kaloSyncService,
         IKaloPayPaymentService kaloPayPaymentService,
-        IOptions<KaloPaySettings> kaloPaySettings)
+        IOptions<KaloPaySettings> kaloPaySettings,
+        IHttpClientFactory httpClientFactory)
     {
         _context = context;
         _telegramService = telegramService;
@@ -56,6 +59,36 @@ public class PaymentsController : ControllerBase
         _kaloSyncService = kaloSyncService;
         _kaloPayPaymentService = kaloPayPaymentService;
         _kaloPaySettings = kaloPaySettings.Value;
+        _httpClientFactory = httpClientFactory;
+    }
+
+    /// <summary>
+    /// Same-origin VietQR PNG proxy so the underlying payment gateway domain is never exposed to browsers.
+    /// </summary>
+    [HttpGet("qr/{paymentId}")]
+    public async Task<IActionResult> GetPaymentQrImage(string paymentId, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(paymentId) || !Regex.IsMatch(paymentId, @"^pay_[A-Za-z0-9]+$"))
+        {
+            return NotFound();
+        }
+        var baseUrl = _kaloPaySettings.BaseUrl?.Trim().TrimEnd('/');
+        if (string.IsNullOrWhiteSpace(baseUrl))
+        {
+            return NotFound();
+        }
+
+        using var client = _httpClientFactory.CreateClient();
+        client.Timeout = TimeSpan.FromSeconds(8);
+        using var resp = await client.GetAsync($"{baseUrl}/v1/qr/{paymentId}.png", cancellationToken);
+        if (!resp.IsSuccessStatusCode)
+        {
+            return StatusCode((int)resp.StatusCode == 404 ? 404 : 502);
+        }
+
+        var bytes = await resp.Content.ReadAsByteArrayAsync(cancellationToken);
+        Response.Headers.CacheControl = "no-store";
+        return File(bytes, "image/png");
     }
 
     // Fake-payment and test endpoints exist only on a local Development machine that opted in explicitly
